@@ -17,6 +17,7 @@ async function sepCarregar(){
   ]);
   for(const x of r)if(x.error)throw x.error;
   SEP.aux=r[0].data||[];SEP.mov=r[1].data||[];SEP.mp=r[2].data||[];SEP.listas=r[3].data||[];
+  const opSelect=document.getElementById('sepOP');if(opSelect){const keep=opSelect.value;opSelect.innerHTML='<option value="">Selecione uma OP...</option>'+OPX.ops.filter(x=>x.status!=='CONCLUIDA').map(x=>'<option value="'+Number(x.id)+'">'+E(x.numero)+'</option>').join('');if(keep)opSelect.value=keep;}
   sepCatalogo();sepRascunho();sepListas();
   if(SEP.selecionada)await sepAbrirLista(SEP.selecionada,false);
  }catch(e){sepMsg('Falha ao carregar listas/cadastros: '+e.message,true)}
