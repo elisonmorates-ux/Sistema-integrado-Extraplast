@@ -1,7 +1,7 @@
 // EXTRAPLAST V1.38.18 — LISTAS DE SEPARAÇÃO DE MATERIAIS POR OP.
 (function(){
 const SEP={aux:[],mov:[],mp:[],listas:[],linhas:[],detalhes:[],selecionada:0,busy:false};
-const sepNum=v=>Number(String(v??'').replace(/\./g,'').replace(',','.'));
+const sepNum=v=>opxNumero(v);
 const sepMsg=(m,e)=>opxAviso(m,!!e);
 function sepSaldo(tipo,id){
  if(tipo==='MP')return SEP.mp.filter(x=>Number(x.materia_prima_id)===Number(id)).reduce((a,x)=>a+Math.max(0,Number(x.quantidade||0)-Number(x.reservado||0)-Number(x.bloqueado||0)),0);
