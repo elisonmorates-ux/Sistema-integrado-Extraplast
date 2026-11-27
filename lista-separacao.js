@@ -97,7 +97,7 @@ function sepImprimir(id){
  const w=window.open('','_blank');if(!w)return sepMsg('Permita pop-ups para imprimir a lista.',true);
  w.document.write('<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><title>Lista de Separação #'+id+'</title><style>body{font:14px Arial;padding:24px;color:#111}h1{font-size:21px}table{border-collapse:collapse;width:100%;margin-top:18px}th,td{border:1px solid #777;padding:9px;text-align:left}th{background:#eee}.assin{margin-top:38px;display:flex;gap:60px}.assin div{width:45%;border-top:1px solid #333;padding-top:8px}</style></head><body><h1>EXTRAPLAST · LISTA DE SEPARAÇÃO #'+id+'</h1><p><b>OP:</b> '+E(op?.numero||h.op_id)+' &nbsp; <b>Responsável:</b> '+E(h.responsavel)+' &nbsp; <b>Data:</b> '+new Date(h.criado_em).toLocaleString('pt-BR')+'</p><table><thead><tr><th>Tipo</th><th>Código</th><th>Material</th><th>Quantidade</th><th>Un.</th><th>Conferência / Observação</th></tr></thead><tbody>'+rows+'</tbody></table><div class="assin"><div>Separado por</div><div>Conferido por</div></div><script>window.onload=function(){window.print()}</script></body></html>');w.document.close();
 }
-window.sepRemover=sepRemover;window.sepAbrirLista=sepAbrirLista;window.sepConcluir=sepConcluir;window.sepImprimir=sepImprimir;
+window.sepCatalogo=sepCatalogo;window.sepSaldoPreview=sepSaldoPreview;window.sepAdd=sepAdd;window.sepSalvar=sepSalvar;window.sepCarregar=sepCarregar;window.sepRemover=sepRemover;window.sepAbrirLista=sepAbrirLista;window.sepConcluir=sepConcluir;window.sepImprimir=sepImprimir;
 window.opxAbrirListasSeparacao=function(){
  if(nivelModulo('PRODUCAO')==='NENHUM')return sepMsg('Seu usuário não possui acesso à Produção.',true);
  OPX.tela='separacao';opxAplicarTela();sepCarregar();
