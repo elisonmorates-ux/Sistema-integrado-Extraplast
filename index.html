@@ -1153,12 +1153,55 @@ async function lerPedidosPdf(){
  $('pedPdfStatus').textContent='Lendo arquivos...';pedidosPdfPreview=[];
  try{for(let f of fs){let pages=await extrairPdfEstruturado(f);pedidosPdfPreview.push(validarPedidoPdf(parsePedidoPdf(pages,f.name)))}renderPreviewPedidosPdf()}catch(e){console.error(e);$('pedPdfStatus').textContent='Falha ao ler PDF: '+e.message;toast('Erro ao ler PDF')}
 }
+let pedPdfRevisaoAberta=-1;
 function renderPreviewPedidosPdf(){
- let ok=pedidosPdfPreview.filter(x=>x.valido).length,total=pedidosPdfPreview.length;$('pedPdfStatus').innerHTML=`Arquivos analisados: <b>${total}</b> · Válidos para importação: <b>${ok}</b>`;
- $('pedPdfPreview').innerHTML=pedidosPdfPreview.map((p,ix)=>`<div class="box" style="border-left:5px solid ${p.valido?'#16a34a':'#dc2626'}"><h3>${E(p.arquivo)} · Pedido ${E(p.numero||'?')} ${p.valido?'<span class="badge g">VÁLIDO</span>':'<span class="badge r">REVISAR</span>'}</h3><p><b>Cliente:</b> ${E(p.cliente)} · <b>Destino:</b> ${E(p.cidade)}/${E(p.uf)} · <b>Data:</b> ${E(p.data||'')}</p>${p.erros.length?`<p style="color:#991b1b"><b>Pendências:</b> ${p.erros.map(E).join(' · ')}</p>`:''}<div class="tw"><table><thead><tr><th>Código</th><th>Descrição PDF</th><th>Produto cadastrado</th><th>Qtd.</th><th>Status</th></tr></thead><tbody>${p.itens.map(i=>`<tr><td><b>${E(i.codigo)}</b></td><td>${E(i.descricao_pdf)}</td><td>${E(i.produto?i.produto.codigo+' · '+i.produto.descricao:'Não cadastrado')}</td><td>${F(i.quantidade)}</td><td>${i.produto?'<span class="badge g">OK</span>':'<span class="badge r">NÃO CADASTRADO</span>'}</td></tr>`).join('')}</tbody></table></div></div>`).join('');
+ let ok=pedidosPdfPreview.filter(x=>x.valido).length,total=pedidosPdfPreview.length;
+ $('pedPdfStatus').innerHTML=`Arquivos analisados: <b>${total}</b> · Válidos para importação: <b>${ok}</b> · Pendentes de revisão: <b>${total-ok}</b>`;
+ $('pedPdfPreview').innerHTML=pedidosPdfPreview.map((p,ix)=>`<div class="box" style="border-left:5px solid ${p.valido?'#16a34a':'#dc2626'}">
+ <h3>${E(p.arquivo)} · Pedido ${E(p.numero||'?')} ${p.valido?'<span class="badge g">VÁLIDO</span>':'<span class="badge r">REVISAR</span>'}</h3>
+ <p><b>Cliente:</b> ${E(p.cliente||'Não identificado')} · <b>Destino:</b> ${E(p.cidade||'')}/${E(p.uf||'')} · <b>Data:</b> ${E(p.data||'')}</p>
+ ${p.erros.length?`<p style="color:#991b1b"><b>Pendências:</b> ${p.erros.map(E).join(' · ')}</p>`:''}
+ <div class="tw"><table><thead><tr><th>Código</th><th>Descrição PDF</th><th>Produto cadastrado</th><th>Qtd.</th><th>Status</th></tr></thead><tbody>${p.itens.map(i=>`<tr><td><b>${E(i.codigo||'—')}</b></td><td>${E(i.descricao_pdf)}</td><td>${E(i.produto?i.produto.codigo+' · '+i.produto.descricao:'Não cadastrado')}</td><td>${F(i.quantidade)}</td><td>${i.produto?'<span class="badge g">OK</span>':'<span class="badge r">REVISAR</span>'}</td></tr>`).join('')}</tbody></table></div>
+ ${!p.valido?`<div class="actions" style="margin-top:10px"><button class="pri" type="button" onclick="pedPdfAbrirRevisao(${ix})">${pedPdfRevisaoAberta===ix?'Atualizar revisão':'Revisão manual / Completar dados'}</button></div>`:''}
+ ${pedPdfRevisaoAberta===ix?pedPdfEditorHtml(p,ix):''}
+ </div>`).join('');
  $('pedPdfImportar').style.display=ok?'inline-block':'none';$('pedPdfLimpar').style.display=total?'inline-block':'none'
 }
-function limparImportacaoPdf(){pedidosPdfPreview=[];$('pedPdfFiles').value='';$('pedPdfPreview').innerHTML='';$('pedPdfStatus').textContent='';$('pedPdfImportar').style.display='none';$('pedPdfLimpar').style.display='none'}
+function pedPdfEditorHtml(p,ix){
+ const opts='<option value="">Selecione o produto cadastrado</option>'+produtos.map(x=>`<option value="${x.id}">${E(x.codigo)} · ${E(x.descricao)}</option>`).join('');
+ return `<div class="box" style="margin-top:12px;background:#f8fafc;border:1px solid #cbd5e1">
+ <h4>Revisão manual — ${E(p.arquivo)}</h4><p class="muted">Complete os campos pendentes. Confira os produtos e as quantidades antes de salvar.</p>
+ <div class="form">
+ <div><label>Número do pedido *</label><input id="pedPdfRevNumero" value="${E(p.numero)}" placeholder="Número do pedido"></div>
+ <div><label>Cliente *</label><input id="pedPdfRevCliente" value="${E(p.cliente)}" placeholder="Nome do cliente"></div>
+ <div><label>Data do pedido</label><input id="pedPdfRevData" type="date" value="${E(p.data||'')}"></div>
+ <div><label>Cidade de entrega</label><input id="pedPdfRevCidade" value="${E(p.cidade)}"></div>
+ <div><label>UF</label><input id="pedPdfRevUf" maxlength="2" value="${E(p.uf)}"></div>
+ </div>
+ <h4 style="margin-top:14px">Itens do pedido</h4>
+ <div class="tw"><table><thead><tr><th>Código no PDF</th><th>Descrição</th><th>Produto cadastrado *</th><th>Quantidade *</th></tr></thead><tbody>
+ ${p.itens.map((it,j)=>`<tr>
+ <td><input data-pedpdf-codigo="${j}" value="${E(it.codigo)}" style="width:95px"></td>
+ <td>${E(it.descricao_pdf)}</td>
+ <td><select data-pedpdf-produto="${j}" style="min-width:260px">${opts}</select></td>
+ <td><input data-pedpdf-qtd="${j}" type="number" min="0.001" step="0.001" value="${E(it.quantidade)}" style="width:100px"></td>
+ </tr>`).join('')}
+ </tbody></table></div>
+ <div class="actions" style="margin-top:12px">
+ <button class="pri" type="button" onclick="pedPdfSalvarRevisao(${ix})">Salvar revisão e validar</button>
+ <button class="sec" type="button" onclick="pedPdfCancelarRevisao()">Cancelar</button>
+ </div></div>`;
+}
+function pedPdfAbrirRevisao(ix){pedPdfRevisaoAberta=ix;renderPreviewPedidosPdf();let p=pedidosPdfPreview[ix];p.itens.forEach((it,j)=>{let el=document.querySelector(`[data-pedpdf-produto="${j}"]`);if(el&&it.produto)el.value=String(it.produto.id)});}
+function pedPdfCancelarRevisao(){pedPdfRevisaoAberta=-1;renderPreviewPedidosPdf()}
+function pedPdfSalvarRevisao(ix){
+ const p=pedidosPdfPreview[ix];if(!p)return;
+ p.numero=$('pedPdfRevNumero').value.trim();p.cliente=$('pedPdfRevCliente').value.trim();p.data=$('pedPdfRevData').value||null;p.cidade=$('pedPdfRevCidade').value.trim();p.uf=$('pedPdfRevUf').value.trim().toUpperCase();
+ p.itens=p.itens.map((it,j)=>{const codigo=document.querySelector(`[data-pedpdf-codigo="${j}"]`)?.value.trim()||'';const produtoId=Number(document.querySelector(`[data-pedpdf-produto="${j}"]`)?.value||0);const quantidade=pdfNum(document.querySelector(`[data-pedpdf-qtd="${j}"]`)?.value);return {...it,codigo,produto:produtos.find(x=>Number(x.id)===produtoId)||null,quantidade}});
+ validarPedidoPdf(p);pedPdfRevisaoAberta=-1;renderPreviewPedidosPdf();
+ if(p.valido)toast('Revisão concluída. Pedido liberado para importação.');else toast('Ainda existem pendências. Confira os campos destacados.');
+}
+function limparImportacaoPdf(){pedPdfRevisaoAberta=-1;pedidosPdfPreview=[];$('pedPdfFiles').value='';$('pedPdfPreview').innerHTML='';$('pedPdfStatus').textContent='';$('pedPdfImportar').style.display='none';$('pedPdfLimpar').style.display='none'}
 async function importarPedidosPdf(){
  let validos=pedidosPdfPreview.filter(x=>x.valido);if(!validos.length)return toast('Nenhum pedido válido');if(!confirm(`Importar ${validos.length} pedido(s) para o sistema?`))return;
  let feitos=0;
