@@ -1197,7 +1197,7 @@ function pedPdfCancelarRevisao(){pedPdfRevisaoAberta=-1;renderPreviewPedidosPdf(
 function pedPdfSalvarRevisao(ix){
  const p=pedidosPdfPreview[ix];if(!p)return;
  p.numero=$('pedPdfRevNumero').value.trim();p.cliente=$('pedPdfRevCliente').value.trim();p.data=$('pedPdfRevData').value||null;p.cidade=$('pedPdfRevCidade').value.trim();p.uf=$('pedPdfRevUf').value.trim().toUpperCase();
- p.itens=p.itens.map((it,j)=>{const codigo=document.querySelector(`[data-pedpdf-codigo="${j}"]`)?.value.trim()||'';const produtoId=Number(document.querySelector(`[data-pedpdf-produto="${j}"]`)?.value||0);const quantidade=pdfNum(document.querySelector(`[data-pedpdf-qtd="${j}"]`)?.value);return {...it,codigo,produto:produtos.find(x=>Number(x.id)===produtoId)||null,quantidade}});
+ p.itens=p.itens.map((it,j)=>{const codigoInformado=document.querySelector(`[data-pedpdf-codigo="${j}"]`)?.value.trim()||'';const produtoId=Number(document.querySelector(`[data-pedpdf-produto="${j}"]`)?.value||0);const produtoEscolhido=produtos.find(x=>Number(x.id)===produtoId)||null;const quantidade=pdfNum(document.querySelector(`[data-pedpdf-qtd="${j}"]`)?.value);return {...it,codigo_pdf:it.codigo_pdf||it.codigo,codigo:produtoEscolhido?String(produtoEscolhido.codigo):codigoInformado,produto:produtoEscolhido,quantidade}});
  validarPedidoPdf(p);pedPdfRevisaoAberta=-1;renderPreviewPedidosPdf();
  if(p.valido)toast('Revisão concluída. Pedido liberado para importação.');else toast('Ainda existem pendências. Confira os campos destacados.');
 }
